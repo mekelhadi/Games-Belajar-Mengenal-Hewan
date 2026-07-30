@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kebun Suara — Belajar Mengenal Nama Hewan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&amp;family=Nunito:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="img/OIP.jpeg" />
+</head>
+<body>
+
+<div class="cloud c1"></div>
+<div class="cloud c2"></div>
+<div class="cloud c3"></div>
+<div class="sun"></div>
+<div class="house">🏡</div>
+<div class="tree">🌳</div>
+
+<header>
+  <h1>BELAJAR <span>MENGENAL HEWAN</span></h1>
+  <div class="subtitle">Ayo Belajar, Mengenal Nama-Nama Hewan! 🔊</div>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-label" id="progressLabel">0 / 30 hewan sudah dikenal</div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="bubble" id="bubble"><span class="emo" id="bubbleEmoji"></span><span id="bubbleText"></span></div>
+
+<div class="overlay" id="overlay">
+  <div class="celebrate-card">
+    <div class="celebrate-emoji">🎉</div>
+    <div class="celebrate-title">Wah Hebat, kamu keren!</div>
+    <div class="celebrate-text">Kamu sudah mengenal semua 30 hewan.<br>Yuk main lagi dari awal!</div>
+    <button class="celebrate-btn" id="playAgainBtn">Main Lagi 🔁</button>
+  </div>
+</div>
+
+<footer>Dibuat untuk belajar sambil bermain 🐾</footer>
+
+<script>
+  // wiki = judul artikel Wikipedia (dipakai untuk mencoba mengambil foto asli saat online)
+  // img  = nama file ilustrasi cadangan di dalam folder img/ (selalu tersedia, tanpa internet)
+  const animals = [
+    {id:"rusa", en:"deer", emoji:"🦌", wiki:"Deer", img:"rusa.png"},
+    {id:"burung", en:"bird", emoji:"🐦", wiki:"Bird", img:"burung.png"},
+    {id:"kuda", en:"horse", emoji:"🐴", wiki:"Horse", img:"kuda.png"},
+    {id:"ayam", en:"chicken", emoji:"🐔", wiki:"Chicken", img:"ayam.png"},
+    {id:"kambing", en:"goat", emoji:"🐐", wiki:"Goat", img:"kambing.png"},
+    {id:"orangutan", en:"orangutan", emoji:"🦧", wiki:"Orangutan", img:"orangutan.png"},
+    {id:"kupu-kupu", en:"butterfly", emoji:"🦋", wiki:"Butterfly", img:"kupu-kupu.png"},
+    {id:"singa", en:"lion", emoji:"🦁", wiki:"Lion", img:"singa.png"},
+    {id:"badak", en:"rhino", emoji:"🦏", wiki:"Rhinoceros", img:"badak.png"},
+    {id:"sapi", en:"cow", emoji:"🐮", wiki:"Cattle", img:"sapi.png"},
+    {id:"panda", en:"panda", emoji:"🐼", wiki:"Giant panda", img:"panda.png"},
+    {id:"beruang", en:"bear", emoji:"🐻", wiki:"Bear", img:"beruang.png"},
+    {id:"kelinci", en:"rabbit", emoji:"🐰", wiki:"Rabbit", img:"kelinci.png"},
+    {id:"harimau", en:"tiger", emoji:"🐯", wiki:"Tiger", img:"harimau.png"},
+    {id:"pinguin", en:"penguin", emoji:"🐧", wiki:"Penguin", img:"pinguin.png"},
+    {id:"katak", en:"frog", emoji:"🐸", wiki:"Frog", img:"katak.png"},
+    {id:"komodo", en:"komodo", emoji:"🦎", wiki:"Komodo dragon", img:"komodo.png"},
+    {id:"jerapah", en:"giraffe", emoji:"🦒", wiki:"Giraffe", img:"jerapah.png"},
+    {id:"lumba-lumba", en:"dolphin", emoji:"🐬", wiki:"Dolphin", img:"lumba-lumba.png"},
+    {id:"ular", en:"snake", emoji:"🐍", wiki:"Snake", img:"ular.png"},
+    {id:"kucing", en:"cat", emoji:"🐱", wiki:"Cat", img:"kucing.png"},
+    {id:"kura-kura", en:"turtle", emoji:"🐢", wiki:"Turtle", img:"kura-kura.png"},
+    {id:"kudanil", en:"hippo", emoji:"🦛", wiki:"Hippopotamus", img:"kudanil.png"},
+    {id:"koala", en:"koala", emoji:"🐨", wiki:"Koala", img:"koala.png"},
+    {id:"kanguru", en:"kangaroo", emoji:"🦘", wiki:"Kangaroo", img:"kanguru.png"},
+    {id:"gajah", en:"elephant", emoji:"🐘", wiki:"Elephant", img:"gajah.png"},
+    {id:"buaya", en:"crocodile", emoji:"🐊", wiki:"Crocodile", img:"buaya.png"},
+    {id:"zebra", en:"zebra", emoji:"🦓", wiki:"Zebra", img:"zebra.png"},
+    {id:"cheetah", en:"cheetah", emoji:"🐆", wiki:"Cheetah", img:"cheetah.png"},
+    {id:"monyet", en:"monkey", emoji:"🐒", wiki:"Monkey", img:"monyet.png"}
+  ];
+
+  const grid = document.getElementById('grid');
+  const bubble = document.getElementById('bubble');
+  const bubbleEmoji = document.getElementById('bubbleEmoji');
+  const bubbleText = document.getElementById('bubbleText');
+  const progressFill = document.getElementById('progressFill');
+  const progressLabel = document.getElementById('progressLabel');
+  const overlay = document.getElementById('overlay');
+  const playAgainBtn = document.getElementById('playAgainBtn');
+
+  const learned = new Set();
+  let bubbleTimeout = null;
+  let voices = [];
+  const confettiEmojis = ['🎉','⭐','🎈','🌟','🐾','🎊'];
+
+  function loadVoices(){
+    voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+  }
+  if('speechSynthesis' in window){
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+  function pickIndonesianVoice(){
+    return voices.find(v => v.lang && v.lang.toLowerCase().startsWith('id')) || null;
+  }
+  function speak(text){
+    if(!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    const idVoice = pickIndonesianVoice();
+    if(idVoice){ utter.voice = idVoice; utter.lang = idVoice.lang; }
+    else { utter.lang = 'id-ID'; }
+    utter.rate = 0.9;
+    utter.pitch = 1.1;
+    window.speechSynthesis.speak(utter);
+  }
+
+  function launchConfetti(){
+    for(let i = 0; i < 40; i++){
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.textContent = confettiEmojis[Math.floor(Math.random() * confettiEmojis.length)];
+      piece.style.left = Math.random() * 100 + 'vw';
+      const duration = 2.2 + Math.random() * 1.6;
+      piece.style.animationDuration = duration + 's';
+      piece.style.animationDelay = (Math.random() * 0.6) + 's';
+      piece.style.fontSize = (16 + Math.random() * 18) + 'px';
+      document.body.appendChild(piece);
+      setTimeout(() => piece.remove(), (duration + 1) * 1000);
+    }
+  }
+
+  function celebrate(){
+    overlay.classList.add('show');
+    launchConfetti();
+    speak('Hebat, kamu keren! Kamu sudah mengenal semua hewan.');
+  }
+
+  function resetGame(){
+    learned.clear();
+    document.querySelectorAll('.card').forEach(card => card.classList.remove('learned'));
+    updateProgress();
+    overlay.classList.remove('show');
+  }
+  playAgainBtn.addEventListener('click', resetGame);
+
+  function updateProgress(){
+    const pct = Math.round((learned.size / animals.length) * 100);
+    progressFill.style.width = pct + '%';
+    progressLabel.textContent = `${learned.size} / ${animals.length} hewan sudah dikenal`;
+  }
+
+  function showBubble(animal){
+    bubbleEmoji.textContent = animal.emoji;
+    bubbleText.textContent = animal.id;
+    bubble.classList.add('show');
+    clearTimeout(bubbleTimeout);
+    bubbleTimeout = setTimeout(() => bubble.classList.remove('show'), 1400);
+  }
+
+  const photoCache = {};
+  async function upgradeToRealPhoto(animal, imgEl){
+    if(!animal.wiki) return;
+    try{
+      let url = photoCache[animal.wiki];
+      if(!url){
+        const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(animal.wiki)}`);
+        if(!res.ok) throw new Error('gagal mengambil data');
+        const data = await res.json();
+        url = data.thumbnail && data.thumbnail.source;
+        if(!url) throw new Error('tidak ada foto');
+        photoCache[animal.wiki] = url;
+      }
+      const testImg = new Image();
+      testImg.onload = () => { imgEl.src = url; };
+      testImg.onerror = () => { };
+      testImg.src = url;
+    }catch(e){
+    }
+  }
+
+  animals.forEach((animal, i) => {
+    const card = document.createElement('button');
+    card.className = 'card';
+    card.setAttribute('aria-label', `Dengar suara ${animal.id}`);
+    card.innerHTML = `
+      <div class="art">
+        <div class="emoji">${animal.emoji}</div>
+        <img class="photo" src="img/${animal.img}" alt="${animal.en}"
+             onload="this.classList.add('show')"
+             onerror="this.style.display='none'">
+      </div>
+      <div class="name-id">${animal.id}</div>
+      <div class="name-en">${animal.en}</div>
+    `;
+    upgradeToRealPhoto(animal, card.querySelector('.photo'));
+    card.addEventListener('click', () => {
+      speak(animal.id);
+      showBubble(animal);
+      card.classList.add('bounce');
+      setTimeout(() => card.classList.remove('bounce'), 180);
+      if(!learned.has(i)){
+        learned.add(i);
+        card.classList.add('learned');
+        updateProgress();
+        if(learned.size === animals.length){
+          setTimeout(celebrate, 700);
+        }
+      }
+    });
+    grid.appendChild(card);
+  });
+
+  updateProgress();
+</script>
+</body>
+</html>
